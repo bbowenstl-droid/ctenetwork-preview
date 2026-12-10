@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bowen TV stream test</title>
+<style>
+/* Bowen TV stream test: can a web page play your IPTV channels on iPhone/iPad?
+   Nothing is saved anywhere but this device (optional). The only server this page talks to is your IPTV provider. */
+:root{color-scheme:dark;--bg:#070b14;--panel:#151f32;--raised:#1e2b44;--ink:#f5f7fb;--muted:#a3b0c4;--accent:#4f8cff;--ok:#5bd68a;--bad:#ff6b6b;--warn:#ffc46b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:20px max(4vw,14px) 40px}
+h1{font-size:26px;margin:0 0 4px}
+p.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+.card{background:var(--panel);border:1px solid #ffffff1f;border-radius:16px;padding:16px;margin-bottom:14px;max-width:760px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#0f1727;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+button{font-size:16px;font-weight:600;padding:12px 16px;border-radius:999px;border:0;background:var(--accent);color:#fff;min-height:44px;cursor:pointer}
+button.ghost{background:var(--raised)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.small{font-size:12px;color:var(--muted)}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td{padding:9px 6px;border-top:1px solid #ffffff14;vertical-align:top}
+td:first-child{width:42%;color:var(--muted)}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}
+#verdict{font-size:17px;font-weight:600}
+code{font-size:12px;overflow-wrap:anywhere;color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>Bowen TV stream test</h1>
+<p class="sub">Checks whether your IPTV channels can play inside a web page on this phone or iPad. Use the same server, username and password as Bowen TV.</p>
+
+<div class="card">
+  <label for="server">Server (as in Bowen TV's IPTV setup, e.g. http://example.com:8080)</label>
+  <input id="server" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://server:port">
+  <div class="row">
+    <div><label for="user">Username</label><input id="user" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div><label for="pass">Password</label><input id="pass" type="password" autocomplete="off"></div>
+  </div>
+  <label><input id="remember" type="checkbox" style="width:auto;margin-right:6px">Remember on this device only</label>
+  <div class="btns">
+    <button id="loadCats" class="ghost">Load channel list</button>
+  </div>
+  <div id="pick" style="display:none">
+    <label for="cat">Category</label><select id="cat"></select>
+    <label for="chan">Channel</label><select id="chan"></select>
+  </div>
+  <label for="sid">…or type a channel number (stream id)</label>
+  <input id="sid" inputmode="numeric" placeholder="e.g. 12345">
+  <div class="btns">
+    <button id="run">Run the test</button>
+  </div>
+  <p class="small">Your login stays on this device. This page sends it only to your IPTV provider, the same way Bowen TV does.</p>
+</div>
+
+<div class="card">
+  <div id="verdict">Not run yet.</div>
+  <table id="results"><tbody></tbody></table>
+  <video id="v" playsinline controls muted></video>
+  <p class="small" id="urlnote"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const fields = ['server', 'user', 'pass'];
+const KEY = 'bowen_streamtest_v1';
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (saved) { fields.forEach(f => $(f).value = saved[f] || ''); $('remember').checked = true; }
+} catch (e) {}
+
+function base() { return $('server').value.trim().replace(/\/+$/, ''); }
+function enc(s) { return encodeURIComponent(s); }
+function creds() { return { s: base(), u: $('user').value.trim(), p: $('pass').value }; }
+function save() {
+  try {
+    if ($('remember').checked) localStorage.setItem(KEY, JSON.stringify({ server: $('server').value, user: $('user').value, pass: $('pass').value }));
+    else localStorage.removeItem(KEY);
+  } catch (e) {}
+}
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+const rows = [];
+function render() {
+  $('results').tBodies[0].innerHTML = rows.map(r => `<tr><td>${esc(r[0])}</td><td class="${r[2] || ''}">${esc(r[1])}</td></tr>`).join('');
+}
+function setRow(name, text, cls) {
+  const i = rows.findIndex(r => r[0] === name);
+  if (i >= 0) rows[i] = [name, text, cls]; else rows.push([name, text, cls]);
+  render();
+}
+
+async function api(action, extra) {
+  const c = creds();
+  const url = `${c.s}/player_api.php?username=${enc(c.u)}&password=${enc(c.p)}&action=${action}${extra || ''}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+$('loadCats').onclick = async () => {
+  save();
+  setRow('Channel list from this page', 'Loading…');
+  try {
+    const cats = await api('get_live_categories');
+    $('cat').innerHTML = cats.map(c => `<option value="${esc(c.category_id)}">${esc(c.category_name)}</option>`).join('');
+    $('pick').style.display = 'block';
+    setRow('Channel list from this page', 'Works', 'ok');
+    loadChans();
+  } catch (e) {
+    setRow('Channel list from this page', 'Blocked (' + (e.message || 'network') + '). Type a channel number below instead.', 'warn');
+  }
+};
+async function loadChans() {
+  try {
+    const list = await api('get_live_streams', '&category_id=' + enc($('cat').value));
+    $('chan').innerHTML = list.slice(0, 400).map(c => `<option value="${esc(c.stream_id)}">${esc(c.name)}</option>`).join('');
+    $('sid').value = $('chan').value || '';
+  } catch (e) {}
+}
+$('cat').onchange = loadChans;
+$('chan').onchange = () => { $('sid').value = $('chan').value; };
+
+const v = $('v');
+let hls = null;
+function stop() {
+  if (hls) { hls.destroy(); hls = null; }
+  v.removeAttribute('src'); v.load();
+}
+
+/** Tries one way of playing; resolves with [text, cls]. */
+function attempt(setup, seconds) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = (text, cls) => { if (done) return; done = true; clearTimeout(t); v.onplaying = v.onerror = null; resolve([text, cls]); };
+    const t = setTimeout(() => finish('No picture after ' + seconds + ' s', 'bad'), seconds * 1000);
+    v.onplaying = () => finish('Plays', 'ok');
+    v.onerror = () => {
+      const code = v.error && v.error.code;
+      finish(code === 4 ? "Can't play this format here" : 'Error (code ' + code + ')', 'bad');
+    };
+    try { setup(finish); } catch (e) { finish('Error: ' + e.message, 'bad'); }
+    v.play().catch(() => {});
+  });
+}
+
+$('run').onclick = async () => {
+  save();
+  const c = creds();
+  const id = $('sid').value.trim();
+  if (!c.s || !c.u || !c.p || !id) { $('verdict').textContent = 'Fill in the server, username, password and a channel.'; return; }
+  rows.length = 0; render();
+  const pageHttps = location.protocol === 'https:';
+  const streamHttps = c.s.startsWith('https:');
+  setRow('This page is', pageHttps ? 'https (like a real web app)' : location.protocol.replace(':', ''));
+  setRow('Your provider is', streamHttps ? 'https' : 'http', streamHttps || !pageHttps ? 'ok' : 'warn');
+  const hlsUrl = `${c.s}/live/${enc(c.u)}/${enc(c.p)}/${id}.m3u8`;
+  const tsUrl = `${c.s}/live/${enc(c.u)}/${enc(c.p)}/${id}.ts`;
+  $('urlnote').innerHTML = 'If everything fails, try opening this in Safari\'s address bar by itself (it tests the format without the web page):<br><code>' + esc(hlsUrl.replace(enc(c.p), '•••')) + '</code>';
+
+  $('verdict').textContent = 'Testing… (up to 45 seconds)';
+  const native = !!v.canPlayType('application/vnd.apple.mpegurl');
+  setRow('HLS, built-in player', 'Testing…');
+  const a = native
+    ? await attempt(() => { v.src = hlsUrl; }, 15)
+    : ['Not built in on this browser (normal off Apple devices)', ''];
+  setRow('HLS, built-in player', a[0], a[1]); stop();
+
+  setRow('HLS, hls.js player', 'Testing…');
+  const b = (window.Hls && Hls.isSupported())
+    ? await attempt(finish => {
+        hls = new Hls();
+        hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish('Failed: ' + d.details, 'bad'); });
+        hls.loadSource(hlsUrl); hls.attachMedia(v);
+      }, 15)
+    : ['Not available on this device', ''];
+  setRow('HLS, hls.js player', b[0], b[1]); stop();
+
+  setRow('MPEG-TS, built-in player', 'Testing…');
+  const d = await attempt(() => { v.src = tsUrl; }, 12);
+  setRow('MPEG-TS, built-in player', d[0], d[1]); stop();
+
+  const anyOk = [a, b, d].some(r => r[1] === 'ok');
+  const mixed = pageHttps && !streamHttps;
+  $('verdict').innerHTML = anyOk
+    ? '<span class="ok">Live TV can work in a web app on this device.</span>'
+    : mixed
+      ? '<span class="bad">Blocked: your provider sends http streams and this page is https.</span> A web app would need a relay that turns the streams into https.'
+      : '<span class="bad">This channel didn\'t play in a web page.</span> Try another channel; if none play, live TV needs a native app or a relay.';
+  if (anyOk) { v.muted = false; v.src = a[1] === 'ok' ? hlsUrl : (d[1] === 'ok' ? tsUrl : ''); if (b[1] === 'ok' && a[1] !== 'ok') { hls = new Hls(); hls.loadSource(hlsUrl); hls.attachMedia(v); } }
+};
+}
+</script>
+</body>
+</html>
