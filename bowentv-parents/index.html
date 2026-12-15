@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bowen Parents">
+<title>Bowen TV · Parent controls</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #141b31; --panel2: #1b2440; --edge: #2a3557;
+    --text: #eef2fb; --muted: #9aa6c4; --faint: #6c789a;
+    --accent: #4f8cff; --accentDeep: #23458f; --good: #35c27a; --warn: #ffb547; --bad: #ff5a6b;
+    --r: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 12px 14px 90px; }
+  header.top { display: flex; align-items: center; gap: 10px; padding: 6px 0 10px; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; font-weight: 800; }
+  .brand { font-weight: 700; letter-spacing: .5px; }
+  .brand small { display: block; color: var(--muted); font-weight: 500; letter-spacing: 0; font-size: 12px; }
+  .spacer { flex: 1; }
+  .card { background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 16px; }
+  .center { max-width: 380px; margin: 9vh auto 0; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.sub { color: var(--muted); margin: 0 0 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input[type=email], input[type=password], input[type=search], input[type=text], select {
+    width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--edge); background: var(--panel2); outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--edge); background: var(--panel2);
+    border-radius: 999px; padding: 8px 14px; cursor: pointer; white-space: nowrap; min-height: 38px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.on { background: var(--accentDeep); border-color: var(--accent); }
+  .btn.wide { width: 100%; margin-top: 14px; padding: 12px; }
+  .btn.small { min-height: 32px; padding: 5px 11px; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .note { color: var(--faint); font-size: 12.5px; margin-top: 6px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .lbl { font-size: 11px; letter-spacing: 1px; color: var(--faint); font-weight: 600; margin: 8px 0 4px; }
+  .sticky { position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--bg) 85%, rgba(11,16,32,0)); padding-top: 4px; }
+  .status { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 2px 0 6px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--faint); vertical-align: 1px; }
+  .dot.ok { background: var(--good); } .dot.old { background: var(--warn); }
+  .list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--edge); cursor: pointer; min-height: 48px; }
+  .item:hover { border-color: #3c4a78; }
+  .item.checked { background: linear-gradient(90deg, var(--accentDeep), var(--panel2)); border-color: #3a5fb0; }
+  .box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--faint); flex: none; display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .checked .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .partial .box { border-color: var(--accent); color: var(--accent); }
+  .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 12px; flex: none; }
+  .chev { color: var(--accent); flex: none; font-size: 18px; }
+  .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #22305a; border: 1px solid #3a5fb0;
+    padding: 10px 16px; border-radius: 999px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.4); z-index: 20; max-width: 92vw; }
+  .toast.bad { background: #4a1d26; border-color: var(--bad); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0 2px; }
+  .empty { color: var(--muted); padding: 18px 4px; }
+  .pin { display: flex; gap: 10px; justify-content: center; margin: 16px 0 6px; }
+  .pin span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--faint); }
+  .pin span.f { background: var(--accent); border-color: var(--accent); }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .pad button { padding: 14px 0; border-radius: 14px; border: 1px solid var(--edge); background: var(--panel2); font-size: 20px; cursor: pointer; }
+  .pad button:active { background: var(--accentDeep); }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .muted { color: var(--muted); }
+  a { color: var(--accent); }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast" class="toast hide"></div>
+<script>
+"use strict";
+/*
+ * Bowen TV · Parent controls on the web (Dec 15, 2026).
+ * Talks straight to the family's Supabase sync table (bowen_sync). Each kid's approvals are rows the
+ * TVs already sync every ~3 minutes:
+ *   bowen_policies/policy_<kidId>         {"apps":[...], "search":bool}
+ *   bowen_policies/chan_<account>_<kidId> {"channels":[...], "categories":[...], "movies":[...], "series":[...]}
+ * Names come from web/cat/<account>/channels|movies|shows and web/apps/<box> rows that the boxes share.
+ * The publishable key below is meant to be public; every row is protected by the household login (RLS).
+ */
+const SB_URL = "https://yiypqspbuhlknlwqjrjx.supabase.co";
+const SB_KEY = "sb_publishable_yGP5NC5vutXU6umn8WmpUQ_6CDoDQMB";
+const PIN_UNLOCK_MS = 30 * 60 * 1000;
+
+// ---------- tiny helpers ----------
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
+};
+const ss = {
+  get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} },
+};
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "text") el.textContent = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+let toastTimer = 0;
+function toast(msg, bad) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast" + (bad ? " bad" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast hide", bad ? 6000 : 3500);
+}
+function ago(ms) {
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}
+const b64e = (u8) => btoa(String.fromCharCode(...u8));
+const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const enc = encodeURIComponent;
+
+// ---------- Supabase ----------
+class SignedOut extends Error {}
+const auth = { access: null, exp: 0, refresh: ls.get("bt_refresh"), email: ls.get("bt_email") };
+function keepTokens(o) {
+  auth.access = o.access_token; auth.exp = Date.now() + (o.expires_in || 3600) * 1000;
+  if (o.refresh_token) { auth.refresh = o.refresh_token; ls.set("bt_refresh", o.refresh_token); }
+}
+async function signIn(email, password) {
+  const r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+    method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email.trim(), password }),
+  });
+  if (r.status === 400 || r.status === 401) throw new Error("That email or password didn't work.");
+  if (!r.ok) throw new Error("Couldn't sign in (error " + r.status + ").");
+  keepTokens(await r.json());
+  auth.email = email.trim(); ls.set("bt_email", auth.email);
+}
+function signOut() {
+  auth.access = null; auth.refresh = null; ls.set("bt_refresh", null); ss.set("bt_unlock", null);
+  S.loaded = false; route();
+}
+async function token() {
+  if (auth.access && Date.now() < auth.exp - 60000) return auth.access;
+  if (!auth.refresh) throw new SignedOut();
+  const r = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: auth.refresh }),
+  });
+  if (r.status === 400 || r.status === 401) { auth.refresh = null; ls.set("bt_refresh", null); throw new SignedOut(); }
+  if (!r.ok) throw new Error("Couldn't reach the sync server (error " + r.status + ").");
+  keepTokens(await r.json());
+  return auth.access;
+}
+async function rest(method, path, body, extra) {
+  const t = await token();
+  const r = await fetch(SB_URL + "/rest/v1/" + path, {
+    method,
+    headers: Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + t, "Content-Type": "application/json", Accept: "application/json" }, extra || {}),
+    body: body == null ? undefined : JSON.stringify(body),
+  });
+  if (r.status === 401) { auth.access = null; throw new SignedOut(); }
+  if (!r.ok) throw new Error("The sync server answered with error " + r.status + ".");
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+/** Rows whose key matches a PostgREST filter, e.g. "eq.web/pin" or "like.web/box/*". */
+async function rows(filter) {
+  return (await rest("GET", "bowen_sync?select=key,value,updated_at&key=" + enc(filter) + "&limit=1000")) || [];
+}
+async function upsert(list) {
+  if (!list.length) return;
+  await rest("POST", "bowen_sync?on_conflict=owner,key", list, { Prefer: "resolution=merge-duplicates,return=minimal" });
+}
+/** Synced settings are stored as {"v": "<the saved string>"}. */
+function settingOf(row) {
+  const v = row && row.value && row.value.v;
+  if (typeof v !== "string") return null;
+  try { return JSON.parse(v); } catch (e) { return null; }
+}
+async function unpack(value) {
+  if (!value) return null;
+  if (typeof value.gz !== "string") return value;
+  const stream = new Blob([b64d(value.gz)]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return JSON.parse(await new Response(stream).text());
+}
+
+// ---------- web PIN ----------
+async function pinHash(pin, saltB64, iter) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64d(saltB64), iterations: iter, hash: "SHA-256" }, key, 256);
+  return b64e(new Uint8Array(bits));
+}
+async function loadPin() {
+  const r = (await rows("eq.web/pin"))[0];
+  return r && r.value && r.value.hash ? r.value : null;
+}
+async function savePin(pin) {
+  const salt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+  const iter = 150000;
+  const value = { salt, iter, hash: await pinHash(pin, salt, iter), set: Date.now() };
+  await upsert([{ key: "web/pin", value }]);
+  return value;
+}
+const unlocked = () => Number(ss.get("bt_unlock") || 0) > Date.now();
+const markUnlocked = () => ss.set("bt_unlock", String(Date.now() + PIN_UNLOCK_MS));
+
+// ---------- state ----------
+const S = {
+  loaded: false, profiles: [], kids: [], acct: null, accounts: [], boxes: [], apps: {},
+  pol: {}, chan: {}, cat: { channels: null, movies: null, shows: null }, catState: {},
+  target: ls.get("bt_target") || "all", tab: ls.get("bt_tab") || "channels",
+  selCat: null, selecting: false, sel: new Set(), q: "", vodCat: "__approved", busy: false,
+};
+const FIELD = { channels: "channels", movies: "movies", shows: "series" };
+
+async function loadAll() {
+  const [prof, boxes, apps, pols] = await Promise.all([
+    rows("eq.bowen_profiles/profiles_v1"), rows("like.web/box/*"), rows("like.web/apps/*"), rows("like.bowen_policies/*"),
+  ]);
+  S.profiles = (settingOf(prof[0]) || []).filter((p) => p && p.id);
+  S.kids = S.profiles.filter((p) => p.type !== "ADULT");
+  S.boxes = boxes.map((r) => r.value).filter(Boolean).sort((a, b) => (b.seen || 0) - (a.seen || 0));
+  S.apps = {};
+  for (const r of apps) {
+    const v = await unpack(r.value).catch(() => null);
+    if (!v || !Array.isArray(v.apps)) continue;
+    for (const [pkg, label] of v.apps) {
+      const a = S.apps[pkg] || (S.apps[pkg] = { pkg, label, boxes: [] });
+      if (!a.boxes.includes(v.box)) a.boxes.push(v.box);
+    }
+  }
+  // Which IPTV account: the one the most recently seen box uses.
+  const accts = [...new Set(S.boxes.map((b) => b.acct).filter(Boolean))];
+  S.accounts = accts;
+  if (!S.acct || !accts.includes(S.acct)) S.acct = accts[0] || null;
+  S.pol = {}; S.chan = {};
+  for (const r of pols) {
+    const k = r.key.slice("bowen_policies/".length);
+    if (k.startsWith("policy_")) S.pol[k.slice(7)] = settingOf(r) || {};
+    else if (S.acct && k.startsWith("chan_" + S.acct + "_")) S.chan[k.slice(("chan_" + S.acct + "_").length)] = settingOf(r) || {};
+  }
+  S.cat = { channels: null, movies: null, shows: null }; S.catState = {};
+  S.loaded = true;
+}
+async function ensureCatalog(kind) {
+  if (S.cat[kind] || S.catState[kind] === "loading" || !S.acct) return;
+  S.catState[kind] = "loading";
+  try {
+    const r = (await rows("eq.web/cat/" + S.acct + "/" + kind))[0];
+    const v = r ? await unpack(r.value) : null;
+    if (v) {
+      const names = Object.fromEntries((v.cats || []).map(([id, n]) => [String(id), n]));
+      S.cat[kind] = {
+        at: v.at, cats: (v.cats || []).map(([id, n]) => ({ id: String(id), name: n })),
+        items: (v.items || []).map(([id, n, c]) => ({ id: String(id), name: n, cat: String(c), lower: String(n).toLowerCase() })),
+        catName: names,
+      };
+      S.catState[kind] = "ok";
+    } else S.catState[kind] = "missing";
+  } catch (e) {
+    S.catState[kind] = "error";
+    if (e instanceof SignedOut) return signOut();
+  }
+  render();
+}
+
+// ---------- approvals logic (same rules as the TV's Parent controls) ----------
+function targets() {
+  const t = S.target;
+  if (t === "all") return S.kids.map((k) => k.id);
+  if (t === "teens") return S.kids.filter((k) => k.type === "TEEN").map((k) => k.id);
+  if (t === "young") return S.kids.filter((k) => k.type === "YOUNG_CHILD").map((k) => k.id);
+  return S.kids.some((k) => k.id === t) ? [t] : [];
+}
+function setOf(pid, field) {
+  const src = field === "apps" ? S.pol[pid] : S.chan[pid];
+  return new Set(((src && src[field]) || []).map(String));
+}
+function count(field, item) { return S.kids.filter((k) => setOf(k.id, field).has(item)).length; }
+function allHave(field, item) { const t = targets(); return t.length > 0 && t.every((pid) => setOf(pid, field).has(item)); }
+function kidHasChannel(pid, ch) { return setOf(pid, "channels").has(ch.id) || setOf(pid, "categories").has(ch.cat); }
+function badge(n) { return S.kids.length < 2 || n === 0 ? null : n + " of " + S.kids.length + " kids"; }
+
+/**
+ * Applies a change to every target kid and saves it. Reads each kid's latest rows first so a change
+ * made on a TV a moment ago isn't overwritten.
+ */
+async function change(fn, doneMsg) {
+  const ids = targets();
+  if (!ids.length || S.busy) return;
+  if (!unlocked()) { route(); return; }
+  S.busy = true; render();
+  try {
+    const fresh = await rows("like.bowen_policies/*");
+    const byKey = Object.fromEntries(fresh.map((r) => [r.key, settingOf(r)]));
+    const out = [];
+    for (const pid of ids) {
+      const ck = "bowen_policies/chan_" + S.acct + "_" + pid, pk = "bowen_policies/policy_" + pid;
+      const chan = Object.assign({ channels: [], categories: [], movies: [], series: [] }, byKey[ck] || {});
+      const pol = Object.assign({ apps: [], search: false }, byKey[pk] || {});
+      const before = JSON.stringify([chan, pol]);
+      fn(pid, chan, pol);
+      for (const f of ["channels", "categories", "movies", "series"]) chan[f] = [...new Set((chan[f] || []).map(String))];
+      pol.apps = [...new Set((pol.apps || []).map(String))];
+      if (JSON.stringify([chan, pol]) === before) continue;
+      out.push({ key: ck, value: { v: JSON.stringify(chan) } });
+      out.push({ key: pk, value: { v: JSON.stringify(pol) } });
+      S.chan[pid] = chan; S.pol[pid] = pol;
+    }
+    await upsert(out);
+    markUnlocked();
+    toast(out.length ? (doneMsg || "Saved") + " · TVs update within ~3 min" : "Nothing to change");
+  } catch (e) {
+    if (e instanceof SignedOut) { S.busy = false; return signOut(); }
+    toast("Not saved: " + e.message, true);
+  }
+  S.busy = false; render();
+}
+const add = (arr, items) => [...new Set([...(arr || []).map(String), ...items])];
+const del = (arr, items) => { const s = new Set(items); return (arr || []).map(String).filter((x) => !s.has(x)); };
+function toggleField(field, item, label) {
+  const adding = !allHave(field, item);
+  const where = field === "apps" ? "pol" : "chan";
+  change((pid, chan, pol) => {
+    const o = where === "pol" ? pol : chan;
+    o[field] = adding ? add(o[field], [item]) : del(o[field], [item]);
+  }, (adding ? "Approved " : "Removed ") + label);
+}
+
+// ---------- screens ----------
+function route() {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  if (!auth.refresh) return app.append(signInView());
+  if (!unlocked()) { app.append(h("div", { class: "center card" }, h("p", { class: "muted", text: "Checking…" }))); return pinFlow(); }
+  if (!S.loaded) {
+    app.append(h("div", { class: "center card" }, h("p", { class: "muted", text: "Loading your family's settings…" })));
+    loadAll().then(render).catch((e) => {
+      if (e instanceof SignedOut) return signOut();
+      app.replaceChildren(h("div", { class: "center card" }, h("h1", { text: "Couldn't load" }), h("p", { class: "sub", text: e.message }),
+        h("button", { class: "btn primary wide", onclick: route, text: "Try again" })));
+    });
+    return;
+  }
+  render();
+}
+
+function signInView() {
+  const err = h("div", { class: "err" });
+  const email = h("input", { type: "email", autocomplete: "username", value: auth.email || "", required: true });
+  const pass = h("input", { type: "password", autocomplete: "current-password", required: true });
+  const go = h("button", { class: "btn primary wide", type: "submit", text: "Sign in" });
+  const form = h("form", {
+    onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = ""; go.disabled = true; go.textContent = "Signing in…";
+      try { await signIn(email.value, pass.value); route(); }
+      catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Sign in"; }
+    },
+  }, h("label", { text: "Household email" }), email, h("label", { text: "Household password" }), pass, go, err);
+  return h("div", { class: "center" },
+    h("header", { class: "top" }, h("div", { class: "logo", text: "▶" }), h("div", { class: "brand" }, "BOWEN TV", h("small", { text: "Parent controls" }))),
+    h("div", { class: "card" }, h("h1", { text: "Sign in" }),
+      h("p", { class: "sub", text: "Use the same household login as Family sync on the TVs." }), form));
+}
+
+let pinTries = 0, pinWaitUntil = 0;
+async function pinFlow() {
+  const app = document.getElementById("app");
+  let saved;
+  try { saved = await loadPin(); }
+  catch (e) {
+    if (e instanceof SignedOut) return signOut();
+    app.replaceChildren(h("div", { class: "center card" }, h("h1", { text: "Couldn't connect" }), h("p", { class: "sub", text: e.message }),
+      h("button", { class: "btn primary wide", onclick: route, text: "Try again" })));
+    return;
+  }
+  if (!saved) return app.replaceChildren(pinPad("Create a web PIN", "4 to 8 digits. You'll enter it each time you open this page. It's separate from the TV's remote PIN.", async (pin, again) => {
+    if (pin.length < 4) return "Use at least 4 digits.";
+    const second = await again("Enter the same PIN again");
+    if (second !== pin) return "Those didn't match. Start again.";
+    await savePin(pin); markUnlocked(); route(); return null;
+  }));
+  app.replaceChildren(pinPad("Enter web PIN", "Parent controls are locked.", async (pin) => {
+    if (Date.now() < pinWaitUntil) return "Too many tries. Wait a moment.";
+    if ((await pinHash(pin, saved.salt, saved.iter)) === saved.hash) { pinTries = 0; markUnlocked(); route(); return null; }
+    if (++pinTries >= 5) { pinTries = 0; pinWaitUntil = Date.now() + 30000; return "Wrong PIN. Wait 30 seconds."; }
+    return "Wrong PIN.";
+  }));
+}
+function pinPad(title, sub, onDone) {
+  let digits = "", prompt = null, resolver = null;
+  const dots = h("div", { class: "pin" });
+  const err = h("div", { class: "err", style: "text-align:center" });
+  const head = h("h1", { text: title });
+  const draw = () => { dots.replaceChildren(...Array.from({ length: Math.max(4, digits.length) }, (_, i) => h("span", { class: i < digits.length ? "f" : "" }))); };
+  const again = (msg) => new Promise((res) => { head.textContent = msg; digits = ""; draw(); resolver = res; });
+  const submit = async () => {
+    if (!digits) return;
+    const d = digits;
+    if (resolver) { const r = resolver; resolver = null; r(d); return; }
+    err.textContent = "";
+    const msg = await onDone(d, again).catch((e) => e instanceof SignedOut ? (signOut(), null) : e.message);
+    if (msg) { err.textContent = msg; head.textContent = title; dots.classList.remove("shake"); void dots.offsetWidth; dots.classList.add("shake"); digits = ""; draw(); }
+  };
+  const key = (k) => {
+    if (k === "⌫") digits = digits.slice(0, -1);
+    else if (k === "OK") return submit();
+    else if (digits.length < 8) digits += k;
+    draw();
+  };
+  const pad = h("div", { class: "pad" }, ...["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].map((k) =>
+    h("button", { type: "button", onclick: () => key(k), text: k })));
+  document.onkeydown = (e) => {
+    if (!document.body.contains(pad)) return;
+    if (/^\d$/.test(e.key)) key(e.key); else if (e.key === "Backspace") key("⌫"); else if (e.key === "Enter") key("OK");
+  };
+  draw();
+  return h("div", { class: "center card" }, head, h("p", { class: "sub", text: sub }), dots, err, pad,
+    h("div", { class: "row", style: "justify-content:center;margin-top:12px" }, h("button", { class: "btn small", onclick: signOut, text: "Sign out" })));
+}
+
+// ---------- main screen ----------
+function render() {
+  if (!S.loaded) return;
+  const app = document.getElementById("app");
+  const scrollY = window.scrollY;
+  app.replaceChildren(mainView());
+  window.scrollTo(0, scrollY);
+}
+function mainView() {
+  const kids = S.kids, teens = kids.filter((k) => k.type === "TEEN"), young = kids.filter((k) => k.type === "YOUNG_CHILD");
+  const pick = (t) => () => { S.target = t; ls.set("bt_target", t); S.selecting = false; S.sel.clear(); render(); };
+  const tab = (t) => () => { S.tab = t; ls.set("bt_tab", t); S.selCat = null; S.selecting = false; S.sel.clear(); S.q = ""; S.vodCat = "__approved"; render(); };
+  const forChips = [];
+  if (kids.length > 1) {
+    forChips.push(h("button", { class: "btn" + (S.target === "all" ? " on" : ""), onclick: pick("all"), text: "All kids" }));
+    if (teens.length) forChips.push(h("button", { class: "btn" + (S.target === "teens" ? " on" : ""), onclick: pick("teens"), text: "Teens" }));
+    if (young.length) forChips.push(h("button", { class: "btn" + (S.target === "young" ? " on" : ""), onclick: pick("young"), text: "Young kids" }));
+  }
+  for (const k of kids) forChips.push(h("button", { class: "btn" + (S.target === k.id ? " on" : ""), onclick: pick(k.id), text: (k.avatar ? k.avatar + "  " : "") + k.displayName }));
+  if (!targets().length && kids.length) { S.target = kids.length > 1 ? "all" : kids[0].id; }
+
+  const boxes = S.boxes.map((b) => {
+    const fresh = Date.now() - (b.seen || 0) < 30 * 60000;
+    return h("span", null, h("span", { class: "dot " + (fresh ? "ok" : "old") }), (b.box || "TV") + " · " + (b.seen ? "checked in " + ago(b.seen) : "never"));
+  });
+  const groupNote = targets().length > 1
+    ? h("div", { class: "note", text: "Changes apply to " + targets().map((id) => (kids.find((k) => k.id === id) || {}).displayName).join(", ") + ". Checked = every one of them has it." })
+    : null;
+
+  let body;
+  if (!kids.length) body = h("div", { class: "empty", text: "No kid profiles found. Make sure a TV has signed in to Family sync." });
+  else if (!S.acct && S.tab !== "apps") body = h("div", { class: "empty" },
+    "No TV has shared its channel list yet. Update a box to the newest Bowen TV, open it once, and give it a few minutes.");
+  else if (S.tab === "channels") body = channelsView();
+  else if (S.tab === "apps") body = appsView();
+  else body = vodView(S.tab);
+
+  return h("div", null,
+    h("header", { class: "top" }, h("div", { class: "logo", text: "▶" }), h("div", { class: "brand" }, "BOWEN TV", h("small", { text: "Parent controls" })),
+      h("div", { class: "spacer" }),
+      h("button", { class: "btn small", onclick: () => { S.loaded = false; route(); }, text: "Refresh" }),
+      h("button", { class: "btn small", onclick: settingsView, text: "⚙" })),
+    h("div", { class: "status" }, boxes.length ? boxes : h("span", null, h("span", { class: "dot" }), "No TV has checked in yet (needs the newest Bowen TV)")),
+    h("div", { class: "sticky" },
+      h("div", { class: "lbl", text: "FOR" }), h("div", { class: "chips" }, forChips),
+      h("div", { class: "chips" },
+        ...[["channels", "Channels"], ["movies", "Movies"], ["shows", "Shows"], ["apps", "Apps"]].map(([t, l]) =>
+          h("button", { class: "btn" + (S.tab === t ? " on" : ""), onclick: tab(t), text: l }))),
+      groupNote),
+    body);
+}
+
+function checkItem({ label, checked, partial, meta, onclick, chev, disabled }) {
+  return h("button", { class: "item" + (checked ? " checked" : partial ? " partial" : ""), onclick, disabled: disabled || S.busy },
+    h("span", { class: "box", text: checked ? "✓" : partial ? "–" : "" }),
+    h("span", { class: "name", text: label }),
+    meta ? h("span", { class: "meta", text: meta }) : null,
+    chev ? h("span", { class: "chev", text: "›" }) : null);
+}
+function catalogMissing(kind) {
+  const st = S.catState[kind];
+  if (st === "ok") return null;
+  if (st === "missing") return h("div", { class: "empty", text: "No TV has shared its " + (kind === "channels" ? "channel list" : kind) + " yet. Open that section once on a TV with the newest Bowen TV, then tap Refresh." });
+  if (st === "error") return h("div", { class: "empty" }, "Couldn't load the list. ", h("button", { class: "btn small", onclick: () => { S.catState[kind] = null; ensureCatalog(kind); }, text: "Try again" }));
+  ensureCatalog(kind);
+  return h("div", { class: "empty", text: "Loading the list…" });
+}
+
+function channelsView() {
+  const miss = catalogMissing("channels");
+  if (miss) return miss;
+  const cat = S.cat.channels, t = targets();
+  const q = S.q.trim().toLowerCase();
+  const search = h("input", { type: "search", placeholder: "Search all channels", value: S.q,
+    oninput: (e) => { S.q = e.target.value; const pos = e.target.selectionStart; render(); const el = document.querySelector("input[type=search]"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } });
+
+  const chRow = (ch, wholeCat) => {
+    const on = wholeCat || t.every((pid) => kidHasChannel(pid, ch));
+    const some = !on && t.some((pid) => kidHasChannel(pid, ch));
+    const n = S.kids.filter((k) => kidHasChannel(k.id, ch)).length;
+    if (S.selecting) {
+      const picked = S.sel.has(ch.id);
+      return checkItem({ label: ch.name, checked: picked, meta: [on ? "approved" : null, badge(n)].filter(Boolean).join(" · ") || null,
+        onclick: () => { picked ? S.sel.delete(ch.id) : S.sel.add(ch.id); render(); } });
+    }
+    return checkItem({ label: ch.name, checked: on, partial: some, meta: badge(n), disabled: wholeCat,
+      onclick: () => { const adding = !on; change((pid, chan) => { chan.channels = adding ? add(chan.channels, [ch.id]) : del(chan.channels, [ch.id]); }, (adding ? "Approved " : "Removed ") + ch.name); } });
+  };
+
+  if (q) {
+    const hits = cat.items.filter((c) => c.lower.includes(q));
+    return h("div", null, search, h("div", { class: "note", text: hits.length + " match" + (hits.length === 1 ? "" : "es") + (hits.length > 150 ? " (showing 150)" : "") }),
+      h("div", { class: "list" }, hits.slice(0, 150).map((ch) => chRow(ch, t.length > 0 && t.every((pid) => setOf(pid, "categories").has(ch.cat))))));
+  }
+
+  if (!S.selCat) {
+    const byCat = {};
+    for (const c of cat.items) (byCat[c.cat] = byCat[c.cat] || []).push(c);
+    return h("div", null, search,
+      h("div", { class: "note", text: "Pick a category to approve it whole, pick several channels, or check them one at a time." }),
+      h("div", { class: "list" }, cat.cats.filter((c) => byCat[c.id]).map((c) => {
+        const whole = allHave("categories", c.id);
+        const n = whole ? byCat[c.id].length : byCat[c.id].filter((ch) => t.length && t.every((pid) => kidHasChannel(pid, ch))).length;
+        return checkItem({ label: c.name, checked: whole, partial: !whole && n > 0, chev: true,
+          meta: whole ? "all " + byCat[c.id].length : n + " / " + byCat[c.id].length,
+          onclick: () => { S.selCat = c.id; S.selecting = false; S.sel.clear(); render(); window.scrollTo(0, 0); } });
+      })));
+  }
+
+  const catId = S.selCat, catName = cat.catName[catId] || "Category";
+  const inCat = cat.items.filter((c) => c.cat === catId);
+  const whole = allHave("categories", catId);
+  const back = h("button", { class: "btn small", onclick: () => { S.selCat = null; S.selecting = false; S.sel.clear(); render(); }, text: "‹ Categories" });
+  let bar;
+  if (!S.selecting) {
+    bar = h("div", null,
+      h("div", { class: "bar" },
+        h("button", { class: "btn" + (whole ? " on" : ""), disabled: S.busy,
+          onclick: () => change((pid, chan) => { chan.categories = whole ? del(chan.categories, [catId]) : add(chan.categories, [catId]); }, (whole ? "Removed category " : "Approved category ") + catName),
+          text: whole ? "✓ Whole category approved (tap to remove)" : "Approve whole category" }),
+        !whole && inCat.length ? h("button", { class: "btn", onclick: () => { S.selecting = true; S.sel.clear(); render(); }, text: "Select several" }) : null),
+      h("div", { class: "note", text: "Whole category also lets in channels your provider adds to \"" + catName + "\" later. To approve only today's channels, use Select several › Select all." }));
+  } else {
+    const ids = [...S.sel];
+    bar = h("div", null,
+      h("div", { class: "bar" },
+        h("button", { class: "btn primary", disabled: !ids.length || S.busy, text: "Approve selected (" + ids.length + ")",
+          onclick: () => { S.selecting = false; S.sel.clear(); change((pid, chan) => { chan.channels = add(chan.channels, ids); }, "Approved " + ids.length + (ids.length === 1 ? " channel" : " channels")); } }),
+        h("button", { class: "btn", disabled: !ids.length || S.busy, text: "Remove selected",
+          onclick: () => { S.selecting = false; S.sel.clear(); change((pid, chan) => { chan.channels = del(chan.channels, ids); }, "Removed " + ids.length + (ids.length === 1 ? " channel" : " channels")); } }),
+        h("button", { class: "btn small", text: "Select all (" + inCat.length + ")", onclick: () => { inCat.forEach((c) => S.sel.add(c.id)); render(); } }),
+        h("button", { class: "btn small", text: "Clear", onclick: () => { S.sel.clear(); render(); } }),
+        h("button", { class: "btn small", text: "Done", onclick: () => { S.selecting = false; S.sel.clear(); render(); } })),
+      h("div", { class: "note", text: "Check channels, then Approve selected or Remove selected. Nothing changes until you tap one." }));
+  }
+  return h("div", null, h("div", { class: "bar" }, back, h("strong", { text: catName })), bar,
+    h("div", { class: "list" }, inCat.map((ch) => chRow(ch, whole))));
+}
+
+function vodView(kind) {
+  const miss = catalogMissing(kind);
+  if (miss) return miss;
+  const field = FIELD[kind], noun = kind === "movies" ? "movies" : "shows";
+  const lib = S.cat[kind], t = targets();
+  const approvedUnion = new Set(t.flatMap((pid) => [...setOf(pid, field)]));
+  const q = S.q.trim().toLowerCase();
+  let list;
+  if (q) list = lib.items.filter((x) => x.lower.includes(q));
+  else if (S.vodCat === "__approved") list = lib.items.filter((x) => approvedUnion.has(x.id));
+  else list = lib.items.filter((x) => x.cat === S.vodCat);
+  const search = h("input", { type: "search", placeholder: "Search " + noun, value: S.q,
+    oninput: (e) => { S.q = e.target.value; const pos = e.target.selectionStart; render(); const el = document.querySelector("input[type=search]"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } });
+  const sel = h("select", { onchange: (e) => { S.vodCat = e.target.value; S.q = ""; render(); } },
+    h("option", { value: "__approved", text: "Approved (" + approvedUnion.size + ")" }),
+    ...lib.cats.map((c) => h("option", { value: c.id, text: c.name })));
+  sel.value = S.vodCat;
+  return h("div", null,
+    h("div", { class: "note", text: "Approve " + noun + " one at a time" + (kind === "shows" ? " (a show = all its episodes)" : "") + ". Pick a category or search." }),
+    h("div", { class: "bar", style: "flex-wrap:nowrap" }, sel), search,
+    list.length > 200 ? h("div", { class: "note", text: list.length + " titles — showing the first 200. Search to narrow it down." }) : null,
+    list.length ? h("div", { class: "list" }, list.slice(0, 200).map((x) => {
+      const on = allHave(field, x.id), some = !on && t.some((pid) => setOf(pid, field).has(x.id));
+      return checkItem({ label: x.name, checked: on, partial: some, meta: badge(count(field, x.id)), onclick: () => toggleField(field, x.id, x.name) });
+    })) : h("div", { class: "empty", text: q ? "No " + noun + " match \"" + S.q + "\"." : S.vodCat === "__approved" ? "Nothing approved yet. Pick a category or search." : "No " + noun + " in this category." }));
+}
+
+function appsView() {
+  const apps = Object.values(S.apps).sort((a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()));
+  const t = targets();
+  const searchOn = t.length > 0 && t.every((pid) => (S.pol[pid] || {}).search === true);
+  return h("div", null,
+    h("div", { class: "note", text: "Apps this kid can open from Bowen TV. The list comes from each TV (some apps are only on one box)." }),
+    h("div", { class: "list" },
+      checkItem({ label: "Can use Search in Bowen TV", checked: searchOn,
+        onclick: () => change((pid, chan, pol) => { pol.search = !searchOn; }, searchOn ? "Search turned off" : "Search turned on") })),
+    apps.length ? h("div", { class: "list" }, apps.map((a) => checkItem({
+      label: a.label, checked: allHave("apps", a.pkg), partial: !allHave("apps", a.pkg) && t.some((pid) => setOf(pid, "apps").has(a.pkg)),
+      meta: [S.boxes.length > 1 && a.boxes.length < S.boxes.length ? a.boxes.join(", ") : null, badge(count("apps", a.pkg))].filter(Boolean).join(" · ") || null,
+      onclick: () => toggleField("apps", a.pkg, a.label),
+    }))) : h("div", { class: "empty", text: "No TV has shared its app list yet (needs the newest Bowen TV)." }));
+}
+
+function settingsView() {
+  const app = document.getElementById("app");
+  const acctPick = S.accounts.length > 1 ? h("div", null, h("label", { text: "IPTV account (approvals belong to one provider login)" }),
+    (() => { const s = h("select", { onchange: (e) => { S.acct = e.target.value; S.loaded = false; route(); } }, ...S.accounts.map((a) => h("option", { value: a, text: a }))); s.value = S.acct; return s; })()) : null;
+  app.replaceChildren(h("div", { class: "center card" },
+    h("h1", { text: "Settings" }),
+    h("p", { class: "sub", text: "Signed in as " + (auth.email || "the household account") + "." }),
+    acctPick,
+    h("button", { class: "btn wide", onclick: () => app.replaceChildren(pinPad("New web PIN", "4 to 8 digits.", async (pin, again) => {
+      if (pin.length < 4) return "Use at least 4 digits.";
+      if ((await again("Enter the same PIN again")) !== pin) return "Those didn't match. Start again.";
+      await savePin(pin); markUnlocked(); toast("Web PIN changed"); render(); return null;
+    })), text: "Change web PIN" }),
+    h("button", { class: "btn wide", onclick: () => { ss.set("bt_unlock", null); route(); }, text: "Lock now" }),
+    h("button", { class: "btn wide", onclick: signOut, text: "Sign out of this device" }),
+    h("button", { class: "btn primary wide", onclick: render, text: "Done" }),
+    h("p", { class: "note", text: "Changes save to Family sync. Each TV picks them up the next time it syncs (about every 3 minutes while Bowen TV is open, or when a profile is picked). The web PIN keeps casual hands out; the household password is the real lock, so keep it private." })));
+}
+
+route();
+</script>
+</body>
+</html>
